@@ -42,6 +42,8 @@ header{position:sticky;top:0;z-index:100;background:rgba(6,10,20,0.92);backdrop-
 .btn-dash.active{background:rgba(78,143,255,0.18);border-color:var(--blue);}
 .btn-reset{background:linear-gradient(135deg,#1A2845,#0D1526);border:1px solid var(--border);color:var(--text2);padding:10px 18px;border-radius:10px;cursor:pointer;font-family:"Tajawal",sans-serif;font-size:13px;font-weight:500;display:flex;align-items:center;gap:6px;transition:all .2s;white-space:nowrap;}
 .btn-reset:hover{border-color:var(--gold-dim);color:var(--gold-light);background:rgba(201,153,58,0.08)}
+.btn-clear{background:rgba(255,82,82,0.08);border:1px solid rgba(255,82,82,0.3);color:var(--red);padding:10px 16px;border-radius:10px;cursor:pointer;font-family:"Tajawal",sans-serif;font-size:13px;font-weight:600;display:flex;align-items:center;gap:6px;white-space:nowrap;transition:all .2s;}
+.btn-clear:hover{background:rgba(255,82,82,0.18);border-color:var(--red)}
 .header-modes{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 .mode-label{font-size:12px;color:var(--text3);margin-left:4px}
 .mode-btn{padding:7px 14px;border-radius:8px;border:1px solid var(--border);background:var(--surface2);color:var(--text2);cursor:pointer;font-family:"Tajawal",sans-serif;font-size:13px;font-weight:500;transition:all .2s;}
@@ -236,6 +238,7 @@ main{padding:24px;min-height:calc(100vh - 130px)}
       <button class="btn-dash" id="dash-btn" onclick="toggleDash()">📊 الداش بورد</button>
       <button class="btn-upload" onclick="document.getElementById('file-input').click()">📂 رفع Excel</button>
       <button class="btn-reset" onclick="resetAll()">↺ من الأول</button>
+      <button class="btn-clear" onclick="clearDataAndUpload()">🗑️ تحميل أكسل جديد</button>
     </div>
     <input type="file" id="file-input" accept=".xlsx,.xls" onchange="loadExcel(this)">
   </div>
@@ -345,14 +348,7 @@ function toggleDash(){
 
 function buildDash(){
   const allSellers = [];
-  const DATA = [
-  {
-    region: "...",
-    manager: "...",
-    supervisors: [
-      {
-        name: "...",
-        sellers: [,region:r.region,manager:r.manager,supervisor:s.name})))));
+  DATA.forEach(r=>r.supervisors.forEach(s=>s.sellers.forEach(sel=>allSellers.push({...sel,region:r.region,manager:r.manager,supervisor:s.name}))));
   
   const total = allSellers.length;
   const active = allSellers.filter(x=>x.status==='على راس العمل').length;
@@ -596,7 +592,7 @@ function loadExcel(input){
       if(!ws){showToast('❌ لم يتم العثور على الشيت');return;}
       const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
       const managerMap={};
-      for(let i=1;i<rows.length;i++){
+      for(let i=2;i<rows.length;i++){
         const row=rows[i];
         const id=String(row[0]||'').trim(), name=String(row[1]||'').trim();
         const nationality=String(row[6]||'').trim(), status=String(row[9]||'').trim();
@@ -678,6 +674,16 @@ function getInitials(name){
   return p.length>=2?p[0][0]+p[1][0]:p[0][0]||'?';
 }
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
+function clearDataAndUpload(){
+  if(confirm('سيتم حذف البيانات الحالية وتحميل ملف Excel جديد. هل أنت متأكد؟')){
+    DATA=[];
+    selectedRegion=null;selectedSupervisor=null;dashOpen=false;
+    document.getElementById('dash-btn').classList.remove('active');
+    resetAll();
+    showToast('✅ تم مسح البيانات، اختر ملف Excel الجديد');
+    setTimeout(()=>document.getElementById('file-input').click(), 500);
+  }
+}
 init();
 </script>
 </body>
